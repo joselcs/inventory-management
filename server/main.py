@@ -3,8 +3,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from typing import List, Optional
 from pydantic import BaseModel
 from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders
+from datetime import datetime, timedelta
 
 app = FastAPI(title="Factory Inventory Management System")
+
+# In-memory store for restocking orders (does not persist across server restarts)
+restocking_orders = []
 
 # Quarter mapping for date filtering
 QUARTER_MAP = {
@@ -45,6 +49,99 @@ def apply_filters(items: list, warehouse: Optional[str] = None, category: Option
         filtered = [item for item in filtered if item.get('status', '').lower() == status.lower()]
 
     return filtered
+
+# Lead time mapping by category — complex electronics take longer to restock than commodity items
+LEAD_TIME_BY_CATEGORY = {
+    "Circuit Boards": 14,
+    "Controllers": 14,
+    "Sensors": 10,
+    "Actuators": 10,
+}
+
+def get_lead_time(category: str) -> int:
+    """Get lead time in days based on product category"""
+    return LEAD_TIME_BY_CATEGORY.get(category, 7)
+
+def calculate_estimated_delivery(lead_days: int) -> str:
+    """Calculate estimated delivery date as today + lead_days"""
+    delivery_date = datetime.now() + timedelta(days=lead_days)
+    return delivery_date.strftime('%Y-%m-%d')
+
+def _compute_restocking_suggestions(budget: float) -> List[RestockingItem]:
+    """
+    Recommend items to restock based on budget using best-value algorithm.
+    Score = forecasted_demand / unit_cost (units per dollar of spend).
+    Excludes decreasing-trend items. Greedily allocates quantities within budget.
+    """
+    # Build SKU → inventory lookup for O(1) cost retrieval
+    inventory_by_sku = {item['sku']: item for item in inventory_items}
+
+    suggestions = []
+    budget_remaining = budget
+
+    for forecast in demand_forecasts:
+        # Skip items with decreasing demand (not worth restocking)
+        if forecast.get('trend') == 'decreasing':
+            continue
+
+        # Look up unit cost from inventory; skip if SKU not found
+        inventory_item = inventory_by_sku.get(forecast['item_sku'])
+        if not inventory_item:
+            continue
+
+        unit_cost = inventory_item['unit_cost']
+        forecasted_demand = forecast['forecasted_demand']
+
+        # Score = units per dollar; higher score = better value
+        score = forecasted_demand / unit_cost if unit_cost > 0 else 0
+
+        suggestions.append({
+            'sku': forecast['item_sku'],
+            'item_name': forecast['item_name'],
+            'category': inventory_item['category'],
+            'unit_cost': unit_cost,
+            'forecasted_demand': forecasted_demand,
+            'score': score,
+            'trend': forecast['trend']
+        })
+
+    # Sort by score descending (best value first)
+    suggestions.sort(key=lambda x: x['score'], reverse=True)
+
+    # Greedy allocation: pick items in order of best value until budget exhausted
+    allocated = []
+    for suggestion in suggestions:
+        unit_cost = suggestion['unit_cost']
+        forecasted_demand = suggestion['forecasted_demand']
+
+        # How many units can we afford?
+        qty = min(
+            forecasted_demand,
+            int(budget_remaining / unit_cost) if unit_cost > 0 else 0
+        )
+
+        if qty == 0:
+            continue  # Can't afford this item
+
+        subtotal = qty * unit_cost
+        lead_time = get_lead_time(suggestion['category'])
+        estimated_delivery = calculate_estimated_delivery(lead_time)
+
+        allocated.append(RestockingItem(
+            sku=suggestion['sku'],
+            item_name=suggestion['item_name'],
+            category=suggestion['category'],
+            unit_cost=unit_cost,
+            recommended_qty=qty,
+            subtotal=subtotal,
+            lead_time_days=lead_time,
+            estimated_delivery=estimated_delivery,
+            trend=suggestion['trend']
+        ))
+
+        budget_remaining -= subtotal
+
+    return allocated
 
 # CORS middleware
 app.add_middleware(
@@ -119,6 +216,31 @@ class CreatePurchaseOrderRequest(BaseModel):
     unit_cost: float
     expected_delivery_date: str
     notes: Optional[str] = None
+
+class RestockingItem(BaseModel):
+    sku: str
+    item_name: str
+    category: str
+    unit_cost: float
+    recommended_qty: int
+    subtotal: float
+    lead_time_days: int
+    estimated_delivery: str
+    trend: str
+
+class RestockingOrder(BaseModel):
+    id: str
+    order_number: str
+    budget: float
+    total_cost: float
+    items: List[RestockingItem]
+    status: str
+    created_date: str
+
+class CreateRestockingOrderRequest(BaseModel):
+    budget: float
+    items: List[dict]
+    total_cost: float
 
 # API endpoints
 @app.get("/")
@@ -303,6 +425,36 @@ def get_monthly_trends():
     result = list(months.values())
     result.sort(key=lambda x: x['month'])
     return result
+
+@app.get("/api/restocking/suggestions", response_model=List[RestockingItem])
+def get_restocking_suggestions(budget: float):
+    """Get restocking recommendations based on available budget using best-value algorithm"""
+    return _compute_restocking_suggestions(budget)
+
+@app.post("/api/restocking-orders", response_model=RestockingOrder, status_code=201)
+def create_restocking_order(request: CreateRestockingOrderRequest):
+    """Submit a restocking order with recommended items"""
+    order_id = str(len(restocking_orders) + 1)
+    year = datetime.now().year
+    order_number = f"RESTOCK-{year}-{int(order_id):04d}"
+
+    new_order = RestockingOrder(
+        id=order_id,
+        order_number=order_number,
+        budget=request.budget,
+        total_cost=request.total_cost,
+        items=[RestockingItem(**item) for item in request.items],
+        status="Submitted",
+        created_date=datetime.now().strftime('%Y-%m-%d')
+    )
+
+    restocking_orders.append(new_order.dict())
+    return new_order
+
+@app.get("/api/restocking-orders", response_model=List[RestockingOrder])
+def get_restocking_orders():
+    """Get all submitted restocking orders"""
+    return [RestockingOrder(**order) for order in restocking_orders]
 
 if __name__ == "__main__":
     import uvicorn
