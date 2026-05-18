@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Factory Inventory Management System - Architecture</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 3rem 2rem;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 3rem 2rem;
+        }
+
+        .section {
+            margin-bottom: 3rem;
+        }
+
+        .section h2 {
+            font-size: 1.8rem;
+            color: #667eea;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 1.5rem;
+            border-radius: 8px;
+        }
+
+        .card h3 {
+            color: #667eea;
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+        }
+
+        .card ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .card li {
+            padding: 0.5rem 0;
+            padding-left: 1.5rem;
+            position: relative;
+            line-height: 1.6;
+        }
+
+        .card li:before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .tech-item {
+            background: white;
+            border: 2px solid #667eea;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+        }
+
+        .tech-item strong {
+            color: #667eea;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        .dataflow {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .flow-diagram {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .flow-box {
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 6px;
+            padding: 1rem;
+            text-align: center;
+            min-width: 150px;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .flow-arrow {
+            font-size: 1.5rem;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .architecture-diagram {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            overflow-x: auto;
+        }
+
+        .tier {
+            margin-bottom: 2rem;
+        }
+
+        .tier-label {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+        }
+
+        .tier-content {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            padding-left: 1rem;
+            border-left: 3px solid #667eea;
+            padding-bottom: 1rem;
+        }
+
+        .component {
+            background: #f0f4ff;
+            border-left: 3px solid #667eea;
+            padding: 1rem;
+            border-radius: 6px;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .component-name {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+
+        .component-desc {
+            font-size: 0.9rem;
+            color: #666;
+            line-height: 1.5;
+        }
+
+        .highlight {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+        }
+
+        .highlight strong {
+            color: #ff9800;
+        }
+
+        .key-features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .feature-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .feature-icon {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .feature-card h4 {
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+
+        .feature-card p {
+            font-size: 0.9rem;
+            color: #666;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .flow-diagram {
+                flex-direction: column;
+            }
+
+            .flow-arrow {
+                transform: rotate(90deg);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Factory Inventory Management System</h1>
+            <p class="subtitle">Full-Stack Demo Architecture & Technology Stack</p>
+        </header>
+
+        <div class="content">
+            <!-- Overview Section -->
+            <div class="section">
+                <h2>System Overview</h2>
+                <p style="font-size: 1.1rem; line-height: 1.8; margin-bottom: 1.5rem;">
+                    A full-stack inventory management application built with <strong>Vue 3</strong> frontend and <strong>Python FastAPI</strong> backend.
+                    The system manages factory inventory, orders, demand forecasting, and analytics with real-time filtering across multiple warehouses and categories.
+                </p>
+                <div class="highlight">
+                    <strong>⚠️ In-Memory Architecture:</strong> All data is loaded from JSON files at startup and stored in memory. No persistent database. Data resets on server restart.
+                </div>
+            </div>
+
+            <!-- Key Features -->
+            <div class="section">
+                <h2>Key Features</h2>
+                <div class="key-features">
+                    <div class="feature-card">
+                        <div class="feature-icon">📊</div>
+                        <h4>Dashboard</h4>
+                        <p>Real-time KPIs, inventory metrics, and performance analytics</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">📦</div>
+                        <h4>Inventory Tracking</h4>
+                        <p>Multi-warehouse inventory with low-stock alerts</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">📋</div>
+                        <h4>Order Management</h4>
+                        <p>Order status tracking (Delivered, Shipped, Processing, Backordered)</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">📈</div>
+                        <h4>Demand Forecasting</h4>
+                        <p>Trend analysis and demand prediction</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">💰</div>
+                        <h4>Spending Analytics</h4>
+                        <p>Monthly and categorical spending breakdown</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">🌐</div>
+                        <h4>Multi-Language</h4>
+                        <p>English & Japanese localization support</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Technology Stack -->
+            <div class="section">
+                <h2>Technology Stack</h2>
+                <div class="grid-2">
+                    <div class="card">
+                        <h3>🎨 Frontend</h3>
+                        <ul>
+                            <li><strong>Vue 3</strong> - Progressive JavaScript framework</li>
+                            <li><strong>Vite</strong> - Lightning-fast build tool</li>
+                            <li><strong>Composition API</strong> - Modern Vue patterns</li>
+                            <li><strong>Vue Router</strong> - Client-side routing</li>
+                            <li><strong>Axios</strong> - HTTP client for API calls</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <h3>⚙️ Backend</h3>
+                        <ul>
+                            <li><strong>Python 3.11+</strong> - Programming language</li>
+                            <li><strong>FastAPI</strong> - Modern async web framework</li>
+                            <li><strong>Uvicorn</strong> - ASGI server</li>
+                            <li><strong>Pydantic</strong> - Data validation & serialization</li>
+                            <li><strong>uv</strong> - Fast Python package manager</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Architecture -->
+            <div class="section">
+                <h2>System Architecture</h2>
+                <div class="architecture-diagram">
+                    <div class="tier">
+                        <div class="tier-label">Presentation Layer (Port 3000)</div>
+                        <div class="tier-content">
+                            <div class="component">
+                                <div class="component-name">Vue 3 SPA</div>
+                                <div class="component-desc">Single Page Application with 6 main views: Dashboard, Inventory, Orders, Demand, Spending, Reports</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; color: #667eea; font-size: 1.5rem; margin: 1rem 0;">↓</div>
+
+                    <div class="tier">
+                        <div class="tier-label">State Management & API Layer</div>
+                        <div class="tier-content">
+                            <div class="component">
+                                <div class="component-name">Composables</div>
+                                <div class="component-desc">useFilters, useAuth, useI18n - Shared reactive state</div>
+                            </div>
+                            <div class="component">
+                                <div class="component-name">api.js</div>
+                                <div class="component-desc">Centralized HTTP client - all axios calls</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; color: #667eea; font-size: 1.5rem; margin: 1rem 0;">↓</div>
+
+                    <div class="tier">
+                        <div class="tier-label">API Layer (Port 8001)</div>
+                        <div class="tier-content">
+                            <div class="component">
+                                <div class="component-name">FastAPI App</div>
+                                <div class="component-desc">REST endpoints with query parameter filtering</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; color: #667eea; font-size: 1.5rem; margin: 1rem 0;">↓</div>
+
+                    <div class="tier">
+                        <div class="tier-label">Data Layer</div>
+                        <div class="tier-content">
+                            <div class="component">
+                                <div class="component-name">mock_data.py</div>
+                                <div class="component-desc">Loads JSON files at startup into module-level variables</div>
+                            </div>
+                            <div class="component">
+                                <div class="component-name">JSON Files</div>
+                                <div class="component-desc">inventory.json, orders.json, demand_forecasts.json, spending.json, etc.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Flow -->
+            <div class="section">
+                <h2>Data Flow</h2>
+                <div class="dataflow">
+                    <h3 style="width: 100%; color: #667eea; margin-bottom: 1.5rem;">Complete Request → Response Cycle</h3>
+                    <div class="flow-diagram">
+                        <div class="flow-box">1. User Action</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-box">2. FilterBar Changes</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-box">3. useFilters Updates</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-box">4. View Detects Change</div>
+                    </div>
+                    <div class="flow-diagram">
+                        <div class="flow-box">5. getCurrentFilters()</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-box">6. api.js HTTP Call</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-box">7. FastAPI Endpoint</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-box">8. Filter Logic</div>
+                    </div>
+                    <div class="flow-diagram">
+                        <div class="flow-box">9. Pydantic Validation</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-box">10. JSON Response</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-box">11. axios.then()</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-box">12. Update refs</div>
+                    </div>
+                    <div class="flow-diagram">
+                        <div class="flow-box">13. Computed Properties</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-box">14. Template Re-renders</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-box">15. User Sees Result</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter System -->
+            <div class="section">
+                <h2>Filter System (Singleton Pattern)</h2>
+                <div class="highlight">
+                    <strong>Non-obvious Design:</strong> The filter state is a singleton implemented with module-level refs in useFilters.js.
+                    Any component calling useFilters() reads/writes the SAME reactive values, not copies. This enables global cross-component synchronization without a store library.
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <h3>Four Filter Dimensions</h3>
+                        <ul>
+                            <li><strong>selectedPeriod:</strong> Month (YYYY-MM) or Quarter (Q1-2025)</li>
+                            <li><strong>selectedLocation:</strong> Warehouse name</li>
+                            <li><strong>selectedCategory:</strong> Product category</li>
+                            <li><strong>selectedStatus:</strong> Order status</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <h3>How It Works</h3>
+                        <ul>
+                            <li>FilterBar.vue writes to refs</li>
+                            <li>Views call getCurrentFilters()</li>
+                            <li>API receives query params</li>
+                            <li>FastAPI filters in-memory data</li>
+                            <li>No time dimension for inventory</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- API Endpoints -->
+            <div class="section">
+                <h2>API Endpoints</h2>
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <thead>
+                            <tr style="background: #f8f9fa; border-bottom: 2px solid #667eea;">
+                                <th style="padding: 1rem; text-align: left; color: #667eea; font-weight: 600;">Method</th>
+                                <th style="padding: 1rem; text-align: left; color: #667eea; font-weight: 600;">Endpoint</th>
+                                <th style="padding: 1rem; text-align: left; color: #667eea; font-weight: 600;">Filters</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr style="border-bottom: 1px solid #e0e0e0;">
+                                <td style="padding: 1rem;">GET</td>
+                                <td style="padding: 1rem; font-family: monospace;">/api/inventory</td>
+                                <td style="padding: 1rem;">warehouse, category</td>
+                            </tr>
+                            <tr style="border-bottom: 1px solid #e0e0e0; background: #f8f9fa;">
+                                <td style="padding: 1rem;">GET</td>
+                                <td style="padding: 1rem; font-family: monospace;">/api/orders</td>
+                                <td style="padding: 1rem;">warehouse, category, status, month</td>
+                            </tr>
+                            <tr style="border-bottom: 1px solid #e0e0e0;">
+                                <td style="padding: 1rem;">GET</td>
+                                <td style="padding: 1rem; font-family: monospace;">/api/dashboard/summary</td>
+                                <td style="padding: 1rem;">warehouse, category, status, month</td>
+                            </tr>
+                            <tr style="border-bottom: 1px solid #e0e0e0; background: #f8f9fa;">
+                                <td style="padding: 1rem;">GET</td>
+                                <td style="padding: 1rem; font-family: monospace;">/api/demand</td>
+                                <td style="padding: 1rem;">none</td>
+                            </tr>
+                            <tr style="border-bottom: 1px solid #e0e0e0;">
+                                <td style="padding: 1rem;">GET</td>
+                                <td style="padding: 1rem; font-family: monospace;">/api/backlog</td>
+                                <td style="padding: 1rem;">none (computed has_purchase_order)</td>
+                            </tr>
+                            <tr style="border-bottom: 1px solid #e0e0e0; background: #f8f9fa;">
+                                <td style="padding: 1rem;">GET</td>
+                                <td style="padding: 1rem; font-family: monospace;">/api/spending/*</td>
+                                <td style="padding: 1rem;">none</td>
+                            </tr>
+                            <tr style="border-bottom: 1px solid #e0e0e0;">
+                                <td style="padding: 1rem;">GET</td>
+                                <td style="padding: 1rem; font-family: monospace;">/api/reports/quarterly</td>
+                                <td style="padding: 1rem;">none</td>
+                            </tr>
+                            <tr style="border-bottom: 1px solid #e0e0e0; background: #f8f9fa;">
+                                <td style="padding: 1rem;">GET</td>
+                                <td style="padding: 1rem; font-family: monospace;">/api/reports/monthly-trends</td>
+                                <td style="padding: 1rem;">none</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Ports & Running -->
+            <div class="section">
+                <h2>Running the System</h2>
+                <div class="grid-2">
+                    <div class="card">
+                        <h3>Backend Server</h3>
+                        <p style="margin-bottom: 1rem;">FastAPI application</p>
+                        <p style="font-family: monospace; background: white; padding: 0.75rem; border-radius: 4px;">cd server<br>uv run python main.py</p>
+                        <p style="margin-top: 1rem; color: #667eea;"><strong>Port:</strong> 8001</p>
+                        <p style="color: #666;"><strong>Docs:</strong> http://localhost:8001/docs</p>
+                    </div>
+                    <div class="card">
+                        <h3>Frontend Server</h3>
+                        <p style="margin-bottom: 1rem;">Vite development server</p>
+                        <p style="font-family: monospace; background: white; padding: 0.75rem; border-radius: 4px;">cd client<br>npm install<br>npm run dev</p>
+                        <p style="margin-top: 1rem; color: #667eea;"><strong>Port:</strong> 3000</p>
+                        <p style="color: #666;"><strong>URL:</strong> http://localhost:3000</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
